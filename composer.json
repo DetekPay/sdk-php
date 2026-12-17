@@ -1,0 +1,28 @@
+{
+    "autoload": {
+        "psr-4": {
+            "DetekPay\\": "src/"
+        }
+    },
+    "description": "SDK PHP resmi DetekPay — terima pembayaran QRIS otomatis untuk website dan bot custom.",
+    "keywords": [
+        "qris",
+        "payment",
+        "indonesia",
+        "gopay",
+        "shopee",
+        "webhook"
+    ],
+    "license": "MIT",
+    "name": "detekpay/detekpay",
+    "require": {
+        "ext-json": "*",
+        "php": ">=8.0"
+    },
+    "type": "library",
+    "homepage": "https://detekpay.com",
+    "support": {
+        "issues": "https://github.com/DetekPay/sdk-php/issues",
+        "source": "https://github.com/DetekPay/sdk-php"
+    }
+}
