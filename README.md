@@ -62,6 +62,7 @@ $paid = $detekpay->waitForPaid($invoice['invoiceId']);   // polling sampai Paid 
 
 ```php
 $detekpay->keyInfo();         // info API key & tier
+$detekpay->keyInfoText();     // info API key format teks berbingkai (siap tampil di terminal)
 $detekpay->merchantStatus();  // status koneksi merchant
 $detekpay->testWebhook($url); // kirim webhook uji ke endpoint kamu
 ```
@@ -69,3 +70,23 @@ $detekpay->testWebhook($url); // kirim webhook uji ke endpoint kamu
 ## Lisensi
 
 MIT
+
+## Info API key & sisa lisensi
+
+`keyInfo()` mengembalikan `provider`, `tier`, `client_id`, plus `tier_expires_at`, `days_left`, dan `tier_expires_text` (mis. `"Expires in 90 days"`). Endpoint ini tetap bisa dibaca walau lisensi sudah berakhir — tier menjadi `basic` dan `days_left` negatif dengan teks `"Expired N days ago"`.
+
+Untuk tampilan terminal yang rapi, pakai format teks berbingkai:
+
+```bash
+curl -s "https://detekpay.com/api/key/info?format=text" -H "X-API-Key: dp_xxxx"
+```
+
+```
+┌─ DetekPay API Key ────────────────┐
+│ Client   : toko_123               │
+│ Provider : Shopee                 │
+│ Tier     : PRO                    │
+│ Expires  : 01 Dec 2027, 15:03 WIB │
+│          : Expires in 345 days    │
+└───────────────────────────────────┘
+```
