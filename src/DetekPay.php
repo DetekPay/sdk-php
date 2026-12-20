@@ -22,7 +22,7 @@ class DetekPay
 
     private function request(string $method, string $path, ?array $body = null, bool $withKey = true): array
     {
-        $headers = ['Content-Type: application/json', 'Accept: application/json', 'User-Agent: detekpay-php/0.1.1 (+https://detekpay.com)'];
+        $headers = ['Content-Type: application/json', 'Accept: application/json', 'User-Agent: detekpay-php/0.1.2 (+https://detekpay.com)'];
         if ($withKey) {
             $headers[] = 'X-API-Key: ' . $this->apiKey;
         }
@@ -93,6 +93,37 @@ class DetekPay
     public function keyInfo(): array
     {
         return $this->request('GET', '/api/key/info');
+    }
+
+    public function keyInfoText(): string
+    {
+        $headers = ['Accept: text/plain', 'User-Agent: detekpay-php/0.1.2 (+https://detekpay.com)', 'X-API-Key: ' . $this->apiKey];
+        if ($this->transport !== null) {
+            [$status, $raw] = ($this->transport)('GET', $this->baseUrl . '/api/key/info?format=text', $headers, null);
+        } else {
+            $context = stream_context_create([
+                'http' => [
+                    'method' => 'GET',
+                    'header' => implode("\r\n", $headers),
+                    'timeout' => $this->timeoutSeconds,
+                    'ignore_errors' => true,
+                ],
+            ]);
+            $raw = @file_get_contents($this->baseUrl . '/api/key/info?format=text', false, $context);
+            if ($raw === false) {
+                throw new DetekPayException('Network error', 0);
+            }
+            $status = 0;
+            foreach ($http_response_header ?? [] as $line) {
+                if (preg_match('#^HTTP/\S+\s+(\d+)#', $line, $m)) {
+                    $status = (int) $m[1];
+                }
+            }
+        }
+        if ($status < 200 || $status >= 300) {
+            throw new DetekPayException(trim((string) $raw) !== '' ? trim((string) $raw) : 'HTTP ' . $status, $status, $raw);
+        }
+        return (string) $raw;
     }
 
     public function merchantStatus(): array
