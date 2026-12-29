@@ -75,5 +75,27 @@ try {
 }
 check('parse test event', Webhook::parse(json_encode(['is_test' => true]), null, 'secret-abc')['type'] === 'test');
 
+$now = 1767000000;
+$bodyV2 = json_encode(['event' => 'payment.confirmed', 'event_id' => 'evt_1', 'timestamp' => $now, 'invoice_id' => 'inv_1', 'amount' => 15022, 'issuer' => 'DANA']);
+$sigV1 = hash_hmac('sha256', $bodyV2, 'secret-abc');
+$sigV2 = hash_hmac('sha256', $now . '.' . $bodyV2, 'secret-abc');
+check('v2 valid', Webhook::verifySignatureV2($bodyV2, (string) $now, $sigV2, 'secret-abc', 300, $now) === true);
+check('v2 prefixed', Webhook::verifySignatureV2($bodyV2, (string) $now, 'sha256=' . $sigV2, 'secret-abc', 300, $now) === true);
+check('v2 stale rejected', Webhook::verifySignatureV2($bodyV2, (string) ($now - 301), $sigV2, 'secret-abc', 300, $now) === false);
+check('v2 bad signature', Webhook::verifySignatureV2($bodyV2, (string) $now, 'deadbeef', 'secret-abc', 300, $now) === false);
+$eventV2 = Webhook::parse($bodyV2, $sigV1, 'secret-abc', (string) $now, $sigV2, 300, $now);
+check('v2 parse meta', $eventV2['eventId'] === 'evt_1' && $eventV2['timestamp'] === $now);
+try {
+    Webhook::parse($bodyV2, $sigV1, 'secret-abc', (string) $now, 'deadbeef', 300, $now);
+    check('v2 anti-downgrade', false);
+} catch (DetekPayException $error) {
+    check('v2 anti-downgrade', $error->status === 401);
+}
+check('v1 path still works', Webhook::parse($bodyV2, $sigV1, 'secret-abc')['type'] === 'payment.confirmed');
+$expiredBody = json_encode(['event' => 'payment.expired', 'event_id' => 'evt_2', 'timestamp' => $now, 'invoice_id' => 'inv_2', 'amount' => 10000]);
+$expiredSig = hash_hmac('sha256', $now . '.' . $expiredBody, 'secret-abc');
+$expired = Webhook::parse($expiredBody, null, 'secret-abc', (string) $now, $expiredSig, 300, $now);
+check('expired parsed', $expired['type'] === 'payment.expired' && $expired['eventId'] === 'evt_2');
+
 echo "\n$passed passed, $failed failed\n";
 exit($failed === 0 ? 0 : 1);

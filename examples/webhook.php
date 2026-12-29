@@ -40,7 +40,13 @@ if ($order === null) {
     exit;
 }
 try {
-    $event = Webhook::parse($rawBody, $_SERVER['HTTP_X_DETEKPAY_SIGNATURE'] ?? null, $order['webhookSecret']);
+    $event = Webhook::parse(
+        $rawBody,
+        $_SERVER['HTTP_X_DETEKPAY_SIGNATURE'] ?? null,
+        $order['webhookSecret'],
+        $_SERVER['HTTP_X_DETEKPAY_TIMESTAMP'] ?? null,
+        $_SERVER['HTTP_X_DETEKPAY_SIGNATURE_V2'] ?? null
+    );
 } catch (DetekPayException $error) {
     http_response_code($error->status ?: 400);
     echo json_encode(['ok' => false, 'error' => $error->getMessage()]);
